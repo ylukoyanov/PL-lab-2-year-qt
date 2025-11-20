@@ -1,0 +1,39 @@
+name: laba
+clone:
+  git:
+    image: registry.gitflic.ru/project/formatc/woodpecker-git/plugin:2.6.0
+steps:
+  - name: build
+    when:
+      event: push
+      branch: master
+    image: busybox
+    commands:
+      - echo "Building and testing"
+  - name: test
+    when:
+      event: push
+      branch: dev
+    image: fstlx/qt5
+    commands:
+      - echo "Compiling..."
+      - qmake imagefilter.pro
+      - make VERBOSE=1
+  - name: create-pr
+    when:
+      event: push
+      branch: dev
+    image: gost
+    settings:
+      skip_tls_verify: true
+      gitea_address: https://infosec24.ru/git
+      gitea_token:
+        from_secret: token
+      owner: ${CI_REPO_OWNER}
+      repo: ${CI_REPO_NAME}
+      branch: dev
+      base_branch: master
+      pr_title: done
+      pr_body: PR automatically created by Woodpecker CI
+      skip_on_missing_branch: true
+      delete_branch_if_pr_empty: true
